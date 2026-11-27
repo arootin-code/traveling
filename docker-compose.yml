@@ -30,12 +30,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    env_file:
+      - .env
     environment:
-      - DEBUG=True
       - DB_HOST=db
-      - DB_NAME=traveling_sana
-      - DB_USER=traveling_sana
-      - DB_PASSWORD=traveling_sana_pass
 
   nginx:
     image: nginx:1.27-alpine
