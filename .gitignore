@@ -1,7 +1,28 @@
-node_modules/
-.env
-dist/
-venv
-build/
+# Python
 __pycache__/
+*.py[cod]
+venv/
+env/
+.venv/
+
+# Django
+db.sqlite3
 *.log
+staticfiles/
+media/
+
+# Node (unused, kept for safety)
+node_modules/
+dist/
+build/
+
+# Env
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
