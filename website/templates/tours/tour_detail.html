@@ -1,0 +1,186 @@
+{% extends 'base.html' %}{% load static %}
+{% block container %}
+
+<section class="about-banner relative">
+  <div class="overlay overlay-bg"></div>
+  <div class="container">
+    <div class="row d-flex align-items-center justify-content-center">
+      <div class="about-content col-lg-12">
+        <h1 class="text-white">{{ tour.title }}</h1>
+        <p class="text-white link-nav">
+          <a href="{% url 'website:home' %}">Home</a>
+          <span class="lnr lnr-arrow-right"></span>
+          <a href="{% url 'tours_web:tour_list' %}">Tours</a>
+          <span class="lnr lnr-arrow-right"></span>
+          <a href="#">{{ tour.title }}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-gap">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8">
+        <h2>{{ tour.title }}</h2>
+        <p class="text-muted">
+          {{ tour.city }} | {{ tour.get_category_display }} | {{ tour.get_season_display }}
+        </p>
+        <p>{{ tour.description }}</p>
+        <div class="mt-3">
+          <span class="h4">${{ tour.price }}</span>
+          <span class="badge bg-info ms-2">{{ tour.remaining_capacity }} spots left</span>
+          <span class="badge bg-warning text-dark ms-2">Rating: {{ tour.average_rating }}/5</span>
+        </div>
+
+        <hr>
+        <h3>Reviews ({{ reviews|length }})</h3>
+        {% for review in reviews %}
+          <div class="border rounded p-3 mb-2">
+            <strong>{{ review.user.username }}</strong>
+            <span class="badge bg-warning text-dark">{{ review.rating }}/5</span>
+            <p class="mb-0 mt-1">{{ review.comment }}</p>
+            <small class="text-muted">{{ review.created_at|date:"Y-m-d H:i" }}</small>
+          </div>
+        {% empty %}
+          <p class="text-muted">No reviews yet.</p>
+        {% endfor %}
+      </div>
+
+      <div class="col-lg-4">
+        <div class="border rounded p-4 shadow-sm">
+          <h4>Book this tour</h4>
+          <p class="text-muted">Fill the form to reserve your spot.</p>
+
+          {% if user.is_authenticated %}
+            <form id="booking-form" data-tour-id="{{ tour.id }}>
+              <div class="mb-3">
+                <label class="form-label">Number of guests</label>
+                <input type="number" id="guests" class="form-control" min="1" max="{{ tour.remaining_capacity }}" value="1" required>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Book Now</button>
+            </form>
+            <div id="booking-msg" class="mt-3"></div>
+          {% else %}
+            <p class="text-muted">Please <a href="/admin/login/">login</a> to book.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+{% if user.is_authenticated %}
+  <div class="border rounded p-3 mt-4">
+    <h4>Leave a Review</h4>
+    <div id="review-msg" class="mt-2"></div>
+    <form id="review-form" data-tour-id="{{ tour.id }}">
+      <div class="mb-3">
+        <label class="form-label">Rating (1-5)</label>
+        <select id="rating" class="form-control" required>
+          <option value="5">5 - Excellent</option>
+          <option value="4">4 - Good</option>
+          <option value="3">3 - Average</option>
+          <option value="2">2 - Poor</option>
+          <option value="1">1 - Terrible</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Comment</label>
+        <textarea id="comment" class="form-control" rows="3"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit Review</button>
+    </form>
+  </div>
+{% else %}
+  <p class="text-muted mt-3">Please <a href="/login/">login</a> to leave a review.</p>
+{% endif %}
+
+
+<script>
+const bookingForm = document.getElementById("booking-form");
+
+if (bookingForm) {
+  const tourId = parseInt(bookingForm.dataset.tourId);
+
+  bookingForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const guests = parseInt(document.getElementById("guests").value);
+    const msg = document.getElementById("booking-msg");
+    msg.innerHTML = "";
+
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      msg.innerHTML = '<div class="alert alert-warning">Please <a href="/login/">login</a> first.</div>';
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/bookings/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token,
+        },
+        body: JSON.stringify({ tour: tourId, guests: guests }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        const err = data.non_field_errors || data.detail || data;
+        throw new Error(typeof err === "string" ? err : JSON.stringify(err));
+      }
+
+      msg.innerHTML = '<div class="alert alert-success">Booking confirmed!</div>';
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (err) {
+      msg.innerHTML = '<div class="alert alert-danger">' + err.message + "</div>";
+    }
+  });
+}
+
+const reviewForm = document.getElementById("review-form");
+if (reviewForm) {
+  const reviewTourId = parseInt(reviewForm.dataset.tourId);
+
+  reviewForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const rating = parseInt(document.getElementById("rating").value);
+    const comment = document.getElementById("comment").value;
+    const msg = document.getElementById("review-msg");
+    msg.innerHTML = "";
+
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      msg.innerHTML = '<div class="alert alert-warning">Please <a href="/login/">login</a> first.</div>';
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/reviews/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token,
+        },
+        body: JSON.stringify({ tour: reviewTourId, rating: rating, comment: comment }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        const err = data.non_field_errors || data.detail || data;
+        throw new Error(typeof err === "string" ? err : JSON.stringify(err));
+      }
+
+      msg.innerHTML = '<div class="alert alert-success">Review submitted!</div>';
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (err) {
+      msg.innerHTML = '<div class="alert alert-danger">' + err.message + "</div>";
+    }
+  });
+}
+
+</script>
+{% endblock %}

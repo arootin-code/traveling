@@ -1,0 +1,88 @@
+{% extends 'base.html' %}{% load static %}
+{% block container %}
+
+<section class="about-banner relative">
+  <div class="overlay overlay-bg"></div>
+  <div class="container">
+    <div class="row d-flex align-items-center justify-content-center">
+      <div class="about-content col-lg-12">
+        <h1 class="text-white">My Bookings</h1>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-gap">
+  <div class="container">
+    <div id="loading" class="text-center py-5">Loading...</div>
+    <div id="empty" class="text-center text-muted py-5 d-none">
+      <h5>You have no bookings yet.</h5>
+    </div>
+    <table id="bookings-table" class="table table-striped d-none">
+      <thead>
+        <tr>
+          <th>Tour</th>
+          <th>Guests</th>
+          <th>Status</th>
+          <th>Booked At</th>
+        </tr>
+      </thead>
+      <tbody id="bookings-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+async function loadMyBookings() {
+  const token = localStorage.getItem("access_token");
+  if (!token) {
+    window.location.href = "/login/";
+    return;
+  }
+
+  const loading = document.getElementById("loading");
+  const empty = document.getElementById("empty");
+  const table = document.getElementById("bookings-table");
+  const body = document.getElementById("bookings-body");
+
+  try {
+    const res = await fetch("/api/bookings/", {
+      headers: { "Authorization": "Bearer " + token },
+    });
+
+    if (res.status === 401) {
+      localStorage.removeItem("access_token");
+      window.location.href = "/login/";
+      return;
+    }
+
+    const data = await res.json();
+    const bookings = data.results || data;
+
+    loading.classList.add("d-none");
+
+    if (!bookings || bookings.length === 0) {
+      empty.classList.remove("d-none");
+      return;
+    }
+
+    table.classList.remove("d-none");
+    bookings.forEach((b) => {
+      body.insertAdjacentHTML("beforeend", `
+        <tr>
+          <td><a href="/tours/${b.tour}/">${b.tour_title}</a></td>
+          <td>${b.guests}</td>
+          <td>${b.status}</td>
+          <td>${new Date(b.booked_at).toLocaleString()}</td>
+        </tr>
+      `);
+    });
+  } catch (err) {
+    loading.textContent = "Error: " + err.message;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadMyBookings);
+</script>
+
+{% endblock %}

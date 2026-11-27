@@ -29,3 +29,20 @@ class Posts(models.Model):
     def __str__(self):
         return f"{self.name} - {self.email} - {self.created_at}"
     
+
+class Mails_contact(models.Model):
+    name = models.CharField(max_length=200)
+    email = models.EmailField()
+    subject = models.CharField(max_length=254)
+    message = models.TextField()
+    created_at = models.DateField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['-created_at']  
+        verbose_name = 'contact_Mail'
+        verbose_name_plural = 'contact_Mails'
+
+    def __str__(self):
+        return f"{self.email} -  {self.created_at}"
+        

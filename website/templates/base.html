@@ -55,6 +55,12 @@
                 <a href="#"><i class="fa fa-dribbble"></i></a>
                 <a href="#"><i class="fa fa-behance"></i></a>
               </div>
+              <div class="header-auth ms-3" style="display:inline-block; float:right;">
+                  <span id="nav-username" style="color:#fff; margin-right:10px;"></span>
+                  <a href="/login/" id="login-link" style="color:#fff; margin-right:10px;">Login</a>
+                  <a href="/register/" id="register-link" style="color:#fff; margin-right:10px;">Register</a>
+                  <a href="#" id="logout-link" style="color:#fff; display:none;">Logout</a>
+              </div>
             </div>
           </div>
         </div>
@@ -89,6 +95,8 @@
                 </ul>
               </li>
               <li><a href="{% url 'website:contact' %}">Contact</a></li>
+              <li><a href="{% url 'tours_web:tour_list' %}">Tours</a></li>
+              <li><a href="{% url 'tours_web:my_bookings' %}">My Bookings</a></li>
             </ul>
           </nav>
           <!-- #nav-menu-container -->
@@ -226,5 +234,39 @@
     <script src="{% static 'js/owl.carousel.min.js' %}"></script>
     <script src="{% static 'js/mail-script.js' %}"></script>
     <script src="{% static 'js/main.js' %}"></script>
+
+
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const token = localStorage.getItem("access_token");
+        const username = localStorage.getItem("username");
+
+        const userSpan = document.getElementById("nav-username");
+        const loginLink = document.getElementById("login-link");
+        const registerLink = document.getElementById("register-link");
+        const logoutLink = document.getElementById("logout-link");
+
+        if (token && username) {
+          userSpan.textContent = "👤 " + username;
+          loginLink.style.display = "none";
+          registerLink.style.display = "none";
+          logoutLink.style.display = "inline";
+        } else {
+          userSpan.textContent = "";
+          logoutLink.style.display = "none";
+        }
+
+        if (logoutLink) {
+          logoutLink.addEventListener("click", (e) => {
+            e.preventDefault();
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+            localStorage.removeItem("username");
+            window.location.href = "/tours/";
+          });
+        }
+      });
+    </script>
   </body>
 </html>
